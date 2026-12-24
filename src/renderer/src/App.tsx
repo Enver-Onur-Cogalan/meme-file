@@ -11,6 +11,7 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { DropOverlay } from './components/DropOverlay'
 import { ContextMenu, type MenuState } from './components/ContextMenu'
 import { PlayerModal } from './components/PlayerModal'
+import { GroupDialog } from './components/GroupDialog'
 import { RenameDialog } from './components/RenameDialog'
 import { SettingsModal } from './components/SettingsModal'
 import { Sidebar } from './components/Sidebar'
@@ -137,6 +138,7 @@ function MainWindow(): React.JSX.Element {
         state.clip ||
         state.settingsOpen ||
         state.renameId !== null ||
+        state.groupEditor ||
         state.bulkClip ||
         state.statsOpen ||
         state.confirmRequest
@@ -223,6 +225,7 @@ function MainWindow(): React.JSX.Element {
       <BootSequence />
       <SettingsModal />
       <RenameDialog />
+      <GroupDialog />
       <ConfirmDialog />
       <ContextMenu menu={menu} onClose={closeMenu} />
       <Toast />

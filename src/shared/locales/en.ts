@@ -66,6 +66,8 @@ export const en: Messages = {
   'nav.chipSearch': 'Search chips…',
   'nav.chipSearchHint': 'Search chips ( / )',
   'nav.chipNotFound': 'No chip with this name',
+  'nav.addChipGroup': 'New chip group',
+  'nav.chipGroupHint': 'Open/close · drag: reorder · right-click: edit',
 
   'folder.removeTitle': 'Remove "{name}" from the library?',
   'folder.removeText': 'Videos are not deleted, only removed from the list along with their chips.',
@@ -234,6 +236,21 @@ export const en: Messages = {
   'chipEditor.create': 'Create chip',
   'chipEditor.upload': 'upload',
 
+  'chipGroup.other': 'Other',
+  'chipGroup.empty': 'Drag chips onto this header',
+  'chipGroup.moveTo': 'Move to group…',
+  'chipGroup.new': 'New group…',
+  'chipGroup.newTitle': 'New chip group',
+  'chipGroup.renameTitle': 'Rename group',
+  'chipGroup.placeholder': 'e.g. Reactions',
+  'chipGroup.duplicate': 'A group with this name already exists',
+  'chipGroup.create': 'Create group',
+  'chipGroup.saveFailed': "Couldn't save the group",
+  'chipGroup.label': 'Group',
+  'chipGroup.delete': 'Delete group',
+  'chipGroup.deleteTitle': 'Delete the "{name}" group?',
+  'chipGroup.deleteText': 'Chips are not deleted, they move back to "Other".',
+
   'rename.title': 'Rename',
   'rename.done': 'Renamed',
   'rename.failed': "Couldn't rename",
@@ -369,6 +386,7 @@ export const en: Messages = {
   'quick.keySelect': 'select',
 
   'main.pickFolder': 'Choose a video folder',
+  'main.groupNameLength': 'Group name must be 1-40 characters',
   'main.chipNameLength': 'Chip name must be 1-40 characters',
   'main.invalidColor': 'Invalid color',
   'main.invalidIcon': 'Invalid icon',

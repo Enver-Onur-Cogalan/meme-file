@@ -61,7 +61,15 @@ const MIGRATIONS = [
   UPDATE videos SET media_status = 'pending' WHERE missing = 0;`,
   // Chip'ler elle sıralanabilir; mevcutlar oluşturulma sırasını korur.
   `ALTER TABLE tags ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
-  UPDATE tags SET sort_order = created_at;`
+  UPDATE tags SET sort_order = created_at;`,
+  // Chip grupları. Grup silinince chip'leri silinmez, grupsuz kalır.
+  `CREATE TABLE tag_groups (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    collapsed INTEGER NOT NULL DEFAULT 0
+  );
+  ALTER TABLE tags ADD COLUMN group_id INTEGER REFERENCES tag_groups(id) ON DELETE SET NULL;`
 ]
 
 export function openDatabase(file: string): DatabaseSync {
@@ -72,11 +80,12 @@ export function openDatabase(file: string): DatabaseSync {
   return db
 }
 
-export function migrate(db: DatabaseSync): void {
+/** `target` yalnız testlerde eski bir şemayı kurmak için verilir. */
+export function migrate(db: DatabaseSync, target = MIGRATIONS.length): void {
   const { user_version: current } = db.prepare('PRAGMA user_version').get() as {
     user_version: number
   }
-  for (let version = current; version < MIGRATIONS.length; version++) {
+  for (let version = current; version < target; version++) {
     transaction(db, () => {
       db.exec(MIGRATIONS[version])
       db.exec(`PRAGMA user_version = ${version + 1}`)

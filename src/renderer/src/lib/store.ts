@@ -10,6 +10,7 @@ import type {
   Settings,
   SortOrder,
   Tag,
+  TagGroup,
   UpdateStatus,
   Video
 } from '../../../shared/api'
@@ -25,6 +26,8 @@ export type ClipMode = 'trim' | 'fit' | 'gif'
 export type PlayMode = 'sequence' | 'loop' | 'shuffle'
 
 const PLAY_MODE_KEY = 'playMode'
+/** "Diğer" veritabanında bir grup değil; kapalı olduğu burada hatırlanır. */
+const OTHER_COLLAPSED_KEY = 'otherChipsCollapsed'
 
 function storedPlayMode(): PlayMode {
   const value = localStorage.getItem(PLAY_MODE_KEY)
@@ -51,6 +54,8 @@ export interface ToastMessage {
 interface State {
   folders: LibraryFolder[]
   tags: Tag[]
+  tagGroups: TagGroup[]
+  otherCollapsed: boolean
   stats: LibraryStats
   settings: Settings | null
   videos: Video[]
@@ -70,6 +75,8 @@ interface State {
   /** Son açılan rastgele videolar; aynı şey arka arkaya gelmesin diye. */
   recentRandom: number[]
   chipEditor: { tag: Tag | null; assignTo?: number[] } | null
+  /** group null ise yeni grup; assignTag oluşturulunca o gruba girer. */
+  groupEditor: { group: TagGroup | null; assignTag?: Tag } | null
   clip: { videoId: number; mode: ClipMode } | null
   /** Toplu klip hazırlama için seçili video kimlikleri */
   bulkClip: number[] | null
@@ -101,6 +108,10 @@ interface Actions {
   playRandom(): void
   openChipEditor(tag: Tag | null, assignTo?: number[]): void
   closeChipEditor(): void
+  openGroupEditor(group: TagGroup | null, assignTag?: Tag): void
+  closeGroupEditor(): void
+  /** Grubu açar/kapatır; null = "Diğer". */
+  toggleTagGroup(groupId: number | null): void
   openClip(videoId: number, mode: ClipMode): void
   closeClip(): void
   openBulkClip(videoIds: number[]): void
@@ -126,11 +137,15 @@ const EMPTY_STATS: LibraryStats = {
 }
 
 let refreshSeq = 0
+/** Son aç/kapa tıklamaları: o sırada yolda olan yenileme eski durumu geri yazmasın. */
+const groupToggles = new Map<number, { collapsed: boolean; seq: number }>()
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useStore = create<State & Actions>()((set, get) => ({
   folders: [],
   tags: [],
+  tagGroups: [],
+  otherCollapsed: localStorage.getItem(OTHER_COLLAPSED_KEY) === '1',
   stats: EMPTY_STATS,
   settings: null,
   videos: [],
@@ -149,6 +164,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
   playMode: storedPlayMode(),
   recentRandom: [],
   chipEditor: null,
+  groupEditor: null,
   clip: null,
   bulkClip: null,
   settingsOpen: false,
@@ -164,9 +180,10 @@ export const useStore = create<State & Actions>()((set, get) => ({
   async refresh() {
     const seq = ++refreshSeq
     const { view, folderId, text, tagIds, sort, settings } = get()
-    const [folders, tags, stats, videos, freshSettings] = await Promise.all([
+    const [folders, tags, tagGroups, stats, videos, freshSettings] = await Promise.all([
       window.api.listFolders(),
       window.api.listTags(),
+      window.api.listTagGroups(),
       window.api.getStats(),
       window.api.queryVideos({
         view,
@@ -189,6 +206,10 @@ export const useStore = create<State & Actions>()((set, get) => ({
     set({
       folders,
       tags,
+      tagGroups: tagGroups.map((group) => {
+        const toggle = groupToggles.get(group.id)
+        return toggle && toggle.seq >= seq ? { ...group, collapsed: toggle.collapsed } : group
+      }),
       stats,
       videos,
       // Ayarlar sadece ilk yüklemede okunur; sonrasında arayüz tek doğru kaynaktır.
@@ -258,6 +279,30 @@ export const useStore = create<State & Actions>()((set, get) => ({
   },
   closeChipEditor() {
     set({ chipEditor: null })
+  },
+  openGroupEditor(group, assignTag) {
+    set({ groupEditor: { group, assignTag } })
+  },
+  closeGroupEditor() {
+    set({ groupEditor: null })
+  },
+  toggleTagGroup(groupId) {
+    if (groupId === null) {
+      const otherCollapsed = !get().otherCollapsed
+      localStorage.setItem(OTHER_COLLAPSED_KEY, otherCollapsed ? '1' : '0')
+      set({ otherCollapsed })
+      return
+    }
+    const group = get().tagGroups.find((item) => item.id === groupId)
+    if (!group) return
+    const collapsed = !group.collapsed
+    groupToggles.set(groupId, { collapsed, seq: refreshSeq })
+    set({
+      tagGroups: get().tagGroups.map((item) =>
+        item.id === groupId ? { ...item, collapsed } : item
+      )
+    })
+    void window.api.setTagGroupCollapsed(groupId, collapsed)
   },
   openClip(videoId, mode) {
     set({ clip: { videoId, mode } })

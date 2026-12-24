@@ -61,6 +61,8 @@ export const tr = {
   'nav.chipSearch': 'Chip ara…',
   'nav.chipSearchHint': 'Chip ara ( / )',
   'nav.chipNotFound': 'Bu adda chip yok',
+  'nav.addChipGroup': 'Yeni chip grubu',
+  'nav.chipGroupHint': 'Aç/kapat · sürükle: sırala · sağ tık: düzenle',
 
   'folder.removeTitle': '"{name}" kütüphaneden kaldırılsın mı?',
   'folder.removeText': "Videolar silinmez, sadece listeden çıkar. Chip'leri de kaldırılır.",
@@ -181,7 +183,7 @@ export const tr = {
   'player.keyClose': 'kapat',
   'player.convertingTitle': 'Oynatılabilir formata çevriliyor… %{percent}',
   'player.convertingText':
-    "Bu video (ör. HEVC / H.265) doğrudan oynatılamıyor. Uyumlu bir kopya hazırlanıyor; orijinal dosyaya dokunulmaz. Sohbete de bu kopya gönderilir.",
+    'Bu video (ör. HEVC / H.265) doğrudan oynatılamıyor. Uyumlu bir kopya hazırlanıyor; orijinal dosyaya dokunulmaz. Sohbete de bu kopya gönderilir.',
 
   'chipEditor.updated': 'Chip güncellendi',
   'chipEditor.created': 'Chip oluşturuldu',
@@ -217,6 +219,21 @@ export const tr = {
     'SVG, PNG veya WebP yükle (en fazla 1 MB). Kare görseller en iyi sonucu verir.',
   'chipEditor.create': 'Chip oluştur',
   'chipEditor.upload': 'yükle',
+
+  'chipGroup.other': 'Diğer',
+  'chipGroup.empty': "Chip'leri bu başlığa sürükle",
+  'chipGroup.moveTo': 'Gruba taşı…',
+  'chipGroup.new': 'Yeni grup…',
+  'chipGroup.newTitle': 'Yeni chip grubu',
+  'chipGroup.renameTitle': 'Grubu yeniden adlandır',
+  'chipGroup.placeholder': 'ör. Tepkiler',
+  'chipGroup.duplicate': 'Bu adda bir grup zaten var',
+  'chipGroup.create': 'Grup oluştur',
+  'chipGroup.saveFailed': 'Grup kaydedilemedi',
+  'chipGroup.label': 'Grup',
+  'chipGroup.delete': 'Grubu sil',
+  'chipGroup.deleteTitle': '"{name}" grubu silinsin mi?',
+  'chipGroup.deleteText': 'Chip\'ler silinmez, "Diğer" grubuna döner.',
 
   'rename.title': 'Yeniden adlandır',
   'rename.done': 'Yeniden adlandırıldı',
@@ -345,6 +362,7 @@ export const tr = {
   'quick.keySelect': 'seç',
 
   'main.pickFolder': 'Video klasörü seç',
+  'main.groupNameLength': 'Grup adı 1-40 karakter olmalı',
   'main.chipNameLength': 'Chip adı 1-40 karakter olmalı',
   'main.invalidColor': 'Geçersiz renk',
   'main.invalidIcon': 'Geçersiz ikon',

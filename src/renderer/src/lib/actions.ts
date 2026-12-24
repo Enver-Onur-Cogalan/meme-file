@@ -11,7 +11,8 @@ import {
   Tags,
   Trash2
 } from 'lucide-react'
-import type { Tag, Video } from '../../../shared/api'
+import type { Tag, TagGroup, Video } from '../../../shared/api'
+import { moveChip } from './chipGroups'
 import type { MenuItem } from '../components/ContextMenu'
 import { markInternalDrag } from './dragState'
 import { useStore } from './store'
@@ -81,6 +82,31 @@ export async function confirmDeleteTag(tag: Tag): Promise<boolean> {
   })
   if (ok) await window.api.deleteTag(tag.id)
   return ok
+}
+
+/** Chip'i gruba taşır (null = "Diğer"); ekranda beklemeden görünür. */
+export async function moveTagToGroup(tagId: number, groupId: number | null): Promise<void> {
+  const tags = moveChip(useStore.getState().tags, tagId, groupId)
+  useStore.setState({ tags })
+  try {
+    await window.api.reorderTags(
+      tags.map((tag) => tag.id),
+      { tagId, groupId }
+    )
+  } catch (e) {
+    useStore.getState().showToast(errorMessage(e, t('chipGroup.saveFailed')), 'error')
+    await useStore.getState().refresh()
+  }
+}
+
+export async function confirmDeleteGroup(group: TagGroup): Promise<void> {
+  const ok = await useStore.getState().confirm({
+    title: t('chipGroup.deleteTitle', { name: group.name }),
+    text: t('chipGroup.deleteText'),
+    confirmLabel: t('chipGroup.delete'),
+    danger: true
+  })
+  if (ok) await window.api.deleteTagGroup(group.id)
 }
 
 export async function toggleFavorite(videos: Video[]): Promise<void> {

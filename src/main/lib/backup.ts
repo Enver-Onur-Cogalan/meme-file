@@ -4,13 +4,15 @@ import { basename, join } from 'node:path'
 import type { BackupResult } from '../../shared/api'
 import { t } from '../i18n'
 import { transaction } from './db'
-import { refreshSearchIndex } from './repo'
+import { listTagGroups, refreshSearchIndex } from './repo'
 
 interface BackupFile {
   app: 'meme-file'
   version: 1
   exportedAt: string
-  tags: { name: string; color: string; icon: string; iconData?: string }[]
+  /** Sıralı grup adları. 0.4.7 ve öncesinin yedeklerinde yok. */
+  groups?: string[]
+  tags: { name: string; color: string; icon: string; iconData?: string; group?: string | null }[]
   videos: {
     name: string
     size: number
@@ -26,10 +28,16 @@ export async function exportBackup(
   iconsRoot: string,
   file: string
 ): Promise<BackupResult> {
-  const tags = db.prepare('SELECT name, color, icon FROM tags ORDER BY created_at').all() as {
+  const tags = db
+    .prepare(
+      `SELECT t.name, t.color, t.icon, g.name AS "group"
+       FROM tags t LEFT JOIN tag_groups g ON g.id = t.group_id ORDER BY t.created_at`
+    )
+    .all() as {
     name: string
     color: string
     icon: string
+    group: string | null
   }[]
   const videos = db
     .prepare(
@@ -52,6 +60,7 @@ export async function exportBackup(
     app: 'meme-file',
     version: 1,
     exportedAt: new Date().toISOString(),
+    groups: listTagGroups(db).map((group) => group.name),
     tags: await Promise.all(
       tags.map(async (tag) => {
         if (!tag.icon.startsWith('custom:')) return tag
@@ -96,10 +105,23 @@ export async function importBackup(
   }
 
   return transaction(db, () => {
+    for (const name of backup.groups ?? []) {
+      db.prepare(
+        `INSERT OR IGNORE INTO tag_groups (name, sort_order)
+         VALUES (?, (SELECT coalesce(max(sort_order), 0) + 1 FROM tag_groups))`
+      ).run(name)
+    }
     for (const tag of backup.tags) {
       db.prepare(
         'INSERT OR IGNORE INTO tags (name, color, icon, created_at) VALUES (?, ?, ?, ?)'
       ).run(tag.name, tag.color, tag.icon, Date.now())
+      // Kullanıcının bugünkü yerleşimi önceliklidir; yalnız grupsuz chip'ler yerleştirilir.
+      if (tag.group) {
+        db.prepare(
+          `UPDATE tags SET group_id = (SELECT id FROM tag_groups WHERE name = ?)
+           WHERE name = ? AND group_id IS NULL`
+        ).run(tag.group, tag.name)
+      }
     }
     let matched = 0
     for (const entry of backup.videos) {

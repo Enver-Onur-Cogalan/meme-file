@@ -5,6 +5,7 @@ import type {
   LibraryStats,
   Settings,
   Tag,
+  TagGroup,
   TagInput,
   Video,
   VideoQuery
@@ -613,7 +614,7 @@ export function suggestTags(db: DatabaseSync, videoId: number, limit = 3): numbe
 export function listTags(db: DatabaseSync): Tag[] {
   return db
     .prepare(
-      `SELECT t.id, t.name, t.color, t.icon,
+      `SELECT t.id, t.name, t.color, t.icon, t.group_id AS groupId,
         (SELECT count(*) FROM video_tags vt JOIN videos v ON v.id = vt.video_id WHERE vt.tag_id = t.id AND v.missing = 0) AS count
        FROM tags t ORDER BY t.sort_order, t.created_at`
     )
@@ -623,16 +624,23 @@ export function listTags(db: DatabaseSync): Tag[] {
 export function createTag(db: DatabaseSync, input: TagInput): Tag {
   const result = db
     .prepare(
-      `INSERT INTO tags (name, color, icon, created_at, sort_order)
-       VALUES (?, ?, ?, ?, (SELECT coalesce(max(sort_order), 0) + 1 FROM tags))`
+      `INSERT INTO tags (name, color, icon, created_at, group_id, sort_order)
+       VALUES (?, ?, ?, ?, ?, (SELECT coalesce(max(sort_order), 0) + 1 FROM tags))`
     )
-    .run(input.name.trim(), input.color, input.icon, Date.now())
+    .run(input.name.trim(), input.color, input.icon, Date.now(), input.groupId ?? null)
   return listTags(db).find((tag) => tag.id === Number(result.lastInsertRowid))!
 }
 
-/** Chip'leri verilen sıraya göre yeniden numaralandırır. */
-export function reorderTags(db: DatabaseSync, orderedIds: number[]): void {
+/** Chip'leri verilen sıraya göre yeniden numaralandırır; `moved` varsa o chip'i gruba taşır. */
+export function reorderTags(
+  db: DatabaseSync,
+  orderedIds: number[],
+  moved?: { tagId: number; groupId: number | null }
+): void {
   transaction(db, () => {
+    if (moved) {
+      db.prepare('UPDATE tags SET group_id = ? WHERE id = ?').run(moved.groupId, moved.tagId)
+    }
     for (const [index, id] of orderedIds.entries()) {
       db.prepare('UPDATE tags SET sort_order = ? WHERE id = ?').run(index, id)
     }
@@ -647,6 +655,9 @@ export function updateTag(db: DatabaseSync, id: number, input: TagInput): Tag {
       input.icon,
       id
     )
+    if (input.groupId !== undefined) {
+      db.prepare('UPDATE tags SET group_id = ? WHERE id = ?').run(input.groupId, id)
+    }
     reindexTagVideos(db, id)
   })
   return listTags(db).find((tag) => tag.id === id)!
@@ -670,6 +681,45 @@ function tagVideoIds(db: DatabaseSync, tagId: number): number[] {
 
 function reindexTagVideos(db: DatabaseSync, tagId: number): void {
   for (const videoId of tagVideoIds(db, tagId)) refreshSearchIndex(db, videoId)
+}
+
+/* ---------------- chip grupları ---------------- */
+
+export function listTagGroups(db: DatabaseSync): TagGroup[] {
+  const rows = db
+    .prepare('SELECT id, name, collapsed FROM tag_groups ORDER BY sort_order, id')
+    .all() as { id: number; name: string; collapsed: number }[]
+  return rows.map((row) => ({ id: row.id, name: row.name, collapsed: row.collapsed === 1 }))
+}
+
+export function createTagGroup(db: DatabaseSync, name: string): TagGroup {
+  const result = db
+    .prepare(
+      `INSERT INTO tag_groups (name, sort_order)
+       VALUES (?, (SELECT coalesce(max(sort_order), 0) + 1 FROM tag_groups))`
+    )
+    .run(name.trim())
+  return { id: Number(result.lastInsertRowid), name: name.trim(), collapsed: false }
+}
+
+export function renameTagGroup(db: DatabaseSync, id: number, name: string): void {
+  db.prepare('UPDATE tag_groups SET name = ? WHERE id = ?').run(name.trim(), id)
+}
+
+export function deleteTagGroup(db: DatabaseSync, id: number): void {
+  db.prepare('DELETE FROM tag_groups WHERE id = ?').run(id)
+}
+
+export function reorderTagGroups(db: DatabaseSync, orderedIds: number[]): void {
+  transaction(db, () => {
+    for (const [index, id] of orderedIds.entries()) {
+      db.prepare('UPDATE tag_groups SET sort_order = ? WHERE id = ?').run(index, id)
+    }
+  })
+}
+
+export function setTagGroupCollapsed(db: DatabaseSync, id: number, collapsed: boolean): void {
+  db.prepare('UPDATE tag_groups SET collapsed = ? WHERE id = ?').run(collapsed ? 1 : 0, id)
 }
 
 type StarterKey =

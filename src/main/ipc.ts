@@ -41,7 +41,19 @@ function validTag(input: TagInput): TagInput {
   if (!name || name.length > 40) throw new Error(t('main.chipNameLength'))
   if (!TAG_COLOR.test(input.color)) throw new Error(t('main.invalidColor'))
   if (!TAG_ICON.test(input.icon)) throw new Error(t('main.invalidIcon'))
-  return { name, color: input.color, icon: input.icon }
+  return { name, color: input.color, icon: input.icon, groupId: validGroupId(input.groupId) }
+}
+
+/** undefined "gruba dokunma", null "grupsuz" demektir. */
+function validGroupId(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined
+  return Number.isInteger(value) && Number(value) > 0 ? Number(value) : null
+}
+
+function validGroupName(value: unknown): string {
+  const name = String(value ?? '').trim()
+  if (!name || name.length > 40) throw new Error(t('main.groupNameLength'))
+  return name
 }
 
 function parentWindow(event: IpcMainInvokeEvent): BrowserWindow | undefined {
@@ -191,10 +203,39 @@ export function registerIpc(ctx: IpcContext): void {
     changed()
     return tag
   })
-  ipcMain.handle('tags:reorder', (_event, tagIds: unknown) => {
-    repo.reorderTags(db, ids(tagIds))
+  ipcMain.handle(
+    'tags:reorder',
+    (_event, tagIds: unknown, moved?: { tagId: number; groupId: unknown }) => {
+      repo.reorderTags(
+        db,
+        ids(tagIds),
+        moved && { tagId: moved.tagId, groupId: validGroupId(moved.groupId) ?? null }
+      )
+      changed()
+    }
+  )
+  ipcMain.handle('tag-groups:list', () => repo.listTagGroups(db))
+  ipcMain.handle('tag-groups:create', (_event, name: unknown) => {
+    const group = repo.createTagGroup(db, validGroupName(name))
+    changed()
+    return group
+  })
+  ipcMain.handle('tag-groups:rename', (_event, groupId: number, name: unknown) => {
+    repo.renameTagGroup(db, groupId, validGroupName(name))
     changed()
   })
+  ipcMain.handle('tag-groups:delete', (_event, groupId: number) => {
+    repo.deleteTagGroup(db, groupId)
+    changed()
+  })
+  ipcMain.handle('tag-groups:reorder', (_event, groupIds: unknown) => {
+    repo.reorderTagGroups(db, ids(groupIds))
+    changed()
+  })
+  // Aç/kapa arayüzde anında uygulanıyor; kütüphaneyi baştan sorgulatmaya gerek yok.
+  ipcMain.handle('tag-groups:collapse', (_event, groupId: number, collapsed: unknown) =>
+    repo.setTagGroupCollapsed(db, groupId, !!collapsed)
+  )
   ipcMain.handle('tags:delete', (_event, tagId: number) => {
     repo.deleteTag(db, tagId)
     changed()

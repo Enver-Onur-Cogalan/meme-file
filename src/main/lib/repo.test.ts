@@ -291,3 +291,65 @@ describe('getInsights', () => {
     expect(b.id).toBeGreaterThan(0)
   })
 })
+
+describe('chip grupları', () => {
+  const chip = (name: string, groupId?: number | null): ReturnType<typeof repo.createTag> =>
+    repo.createTag(db, { name, color: '#f5c542', icon: 'lucide:Tag', groupId })
+  const groupOf = (id: number): number | null | undefined =>
+    repo.listTags(db).find((tag) => tag.id === id)?.groupId
+
+  it('eski kütüphane yükseltilince chip, sıra ve video bağları korunur', () => {
+    const old = new DatabaseSync(':memory:')
+    old.exec('PRAGMA foreign_keys = ON')
+    migrate(old, 5)
+    old.exec(`DELETE FROM tags;
+      INSERT INTO tags (id, name, color, icon, created_at, sort_order)
+        VALUES (1, 'a', '#f5c542', 'lucide:Tag', 1, 2), (2, 'b', '#f5c542', 'lucide:Tag', 2, 1);`)
+    const folder = repo.insertFolder(old, '/eski').id
+    repo.syncFolder(old, folder, [file('a.mp4')], true)
+    old.exec('INSERT INTO video_tags SELECT id, 1 FROM videos')
+    migrate(old)
+    expect(repo.listTags(old)).toMatchObject([
+      { id: 2, groupId: null, count: 0 },
+      { id: 1, groupId: null, count: 1 }
+    ])
+    expect(repo.listTagGroups(old)).toEqual([])
+  })
+
+  it('grup silinince chip’ler ve video bağları durur', () => {
+    repo.syncFolder(db, folderId, [file('a.mp4')], true)
+    const group = repo.createTagGroup(db, 'Tepkiler')
+    const tag = chip('komik', group.id)
+    const [video] = repo.queryVideos(db, { view: 'library' })
+    repo.setVideoTags(db, video.id, [tag.id])
+    repo.deleteTagGroup(db, group.id)
+    expect(repo.listTags(db)).toMatchObject([{ id: tag.id, groupId: null, count: 1 }])
+  })
+
+  it('chip’i taşırken sırayı da kaydeder', () => {
+    const group = repo.createTagGroup(db, 'Oyunlar')
+    const [a, b] = [chip('a'), chip('b')]
+    repo.reorderTags(db, [b.id, a.id], { tagId: a.id, groupId: group.id })
+    expect(repo.listTags(db).map((tag) => tag.name)).toEqual(['b', 'a'])
+    expect([groupOf(a.id), groupOf(b.id)]).toEqual([group.id, null])
+  })
+
+  it('chip düzenlemede grup verilmezse korunur, null verilirse çıkar', () => {
+    const group = repo.createTagGroup(db, 'Oyunlar')
+    const tag = chip('cs2', group.id)
+    const input = { name: 'cs', color: '#f5c542', icon: 'lucide:Tag' }
+    expect(repo.updateTag(db, tag.id, input).groupId).toBe(group.id)
+    expect(repo.updateTag(db, tag.id, { ...input, groupId: null }).groupId).toBe(null)
+  })
+
+  it('grupları sıralar, adlandırır ve kapalı durumunu hatırlar', () => {
+    const [a, b] = [repo.createTagGroup(db, ' A '), repo.createTagGroup(db, 'B')]
+    repo.reorderTagGroups(db, [b.id, a.id])
+    repo.renameTagGroup(db, a.id, 'Kişiler')
+    repo.setTagGroupCollapsed(db, a.id, true)
+    expect(repo.listTagGroups(db)).toEqual([
+      { id: b.id, name: 'B', collapsed: false },
+      { id: a.id, name: 'Kişiler', collapsed: true }
+    ])
+  })
+})

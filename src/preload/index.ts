@@ -40,7 +40,14 @@ const api: MemeApi = {
   createTag: (input) => ipcRenderer.invoke('tags:create', input),
   updateTag: (tagId, input) => ipcRenderer.invoke('tags:update', tagId, input),
   deleteTag: (tagId) => ipcRenderer.invoke('tags:delete', tagId),
-  reorderTags: (tagIds) => ipcRenderer.invoke('tags:reorder', tagIds),
+  reorderTags: (tagIds, moved) => ipcRenderer.invoke('tags:reorder', tagIds, moved),
+  listTagGroups: () => ipcRenderer.invoke('tag-groups:list'),
+  createTagGroup: (name) => ipcRenderer.invoke('tag-groups:create', name),
+  renameTagGroup: (groupId, name) => ipcRenderer.invoke('tag-groups:rename', groupId, name),
+  deleteTagGroup: (groupId) => ipcRenderer.invoke('tag-groups:delete', groupId),
+  reorderTagGroups: (groupIds) => ipcRenderer.invoke('tag-groups:reorder', groupIds),
+  setTagGroupCollapsed: (groupId, collapsed) =>
+    ipcRenderer.invoke('tag-groups:collapse', groupId, collapsed),
   importIcon: () => ipcRenderer.invoke('tags:import-icon'),
 
   mediaUrl: (filePath) => `media://local/${encodeURIComponent(filePath)}`,

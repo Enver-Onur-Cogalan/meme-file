@@ -32,7 +32,7 @@ export function ContextMenu({
     const { width, height } = ref.current.getBoundingClientRect()
     setPosition({
       x: Math.min(menu.x, window.innerWidth - width - 8),
-      y: Math.min(menu.y, window.innerHeight - height - 8)
+      y: Math.max(8, Math.min(menu.y, window.innerHeight - height - 8))
     })
   }, [menu])
 
@@ -64,7 +64,7 @@ export function ContextMenu({
           transition={{ type: 'spring', stiffness: 600, damping: 32 }}
           style={{ left: position.x, top: position.y, transformOrigin: 'top left' }}
           onMouseDown={(event) => event.stopPropagation()}
-          className="fixed z-[70] flex min-w-[210px] flex-col rounded-[14px] border-2 border-text bg-bg p-1.5 shadow-[5px_6px_0_var(--color-ink)]"
+          className="fixed z-[70] flex max-h-[calc(100%-16px)] max-w-[320px] min-w-[210px] flex-col overflow-y-auto rounded-[14px] border-2 border-text bg-bg p-1.5 shadow-[5px_6px_0_var(--color-ink)]"
         >
           {menu.items.map((item) => (
             <div key={item.label}>
@@ -79,8 +79,8 @@ export function ContextMenu({
                   item.danger ? 'text-sticker-red' : 'text-text'
                 }`}
               >
-                <item.icon size={15} />
-                <span className="grow">{item.label}</span>
+                <item.icon size={15} className="shrink-0" />
+                <span className="min-w-0 grow truncate">{item.label}</span>
                 {item.hint && <span className="font-mono text-[11px] text-dim">{item.hint}</span>}
               </button>
             </div>

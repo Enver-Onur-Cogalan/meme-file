@@ -85,6 +85,7 @@ The estimated size updates live; the encoder picks bitrate, resolution and frame
 - Add chips from the player by typing (unknown names create a new chip), or tag many videos at once
 - The Inbox suggests chips from the file name and from similar videos — `A` accepts them all
 - Reorder chips by dragging; `/` opens a chip search when the list gets long
+- Sort chips into your own collapsible groups: drag a chip onto a group header or right-click → *Move to group*
 
 **Playing**
 

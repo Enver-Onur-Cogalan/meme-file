@@ -51,9 +51,18 @@ export interface Tag {
   /** "lucide:Flame" veya "custom:<dosya adı>" */
   icon: string
   count: number
+  /** Kenar çubuğundaki grubu; null = "Diğer". */
+  groupId: number | null
 }
 
-export type TagInput = Pick<Tag, 'name' | 'color' | 'icon'>
+/** groupId verilmezse düzenlemede mevcut grup korunur, yeni chip gruba girmez. */
+export type TagInput = Pick<Tag, 'name' | 'color' | 'icon'> & { groupId?: number | null }
+
+export interface TagGroup {
+  id: number
+  name: string
+  collapsed: boolean
+}
 
 export type LibraryView = 'library' | 'inbox' | 'favorites' | 'most-sent' | 'duplicates'
 export type SortOrder = 'newest' | 'oldest' | 'name' | 'size' | 'duration' | 'most-sent'
@@ -212,7 +221,15 @@ export interface MemeApi {
   createTag(input: TagInput): Promise<Tag>
   updateTag(tagId: number, input: TagInput): Promise<Tag>
   deleteTag(tagId: number): Promise<void>
-  reorderTags(tagIds: number[]): Promise<void>
+  /** Sırayı kaydeder; `moved` verilirse o chip aynı anda gruba taşınır. */
+  reorderTags(tagIds: number[], moved?: { tagId: number; groupId: number | null }): Promise<void>
+  listTagGroups(): Promise<TagGroup[]>
+  createTagGroup(name: string): Promise<TagGroup>
+  renameTagGroup(groupId: number, name: string): Promise<void>
+  /** İçindeki chip'ler silinmez, grupsuz kalır. */
+  deleteTagGroup(groupId: number): Promise<void>
+  reorderTagGroups(groupIds: number[]): Promise<void>
+  setTagGroupCollapsed(groupId: number, collapsed: boolean): Promise<void>
   importIcon(): Promise<string | null>
 
   mediaUrl(filePath: string): string

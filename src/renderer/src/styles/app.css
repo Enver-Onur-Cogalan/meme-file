@@ -1100,3 +1100,163 @@ body {
 [data-theme='cyber'] .card > div:last-child {
   border-radius: 0 0 12px 12px;
 }
+
+/* ---------------- chip grubu başlıkları ----------------
+   Başlık nötr malzemedir; renk bilgisini chip taşır. Eğiklik `rotate`
+   özelliğiyle verilir, çünkü `transform`u yerleşim animasyonu kullanıyor. */
+.chip-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.chip-group:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+.chip-group[data-dragging] {
+  z-index: 10;
+  cursor: grabbing;
+}
+.chip-group-arrow {
+  display: flex;
+  flex-shrink: 0;
+}
+.chip-group-box {
+  display: none;
+}
+.chip-group-count {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Sticker Duvarı: uçları tırtıklı kraft bant */
+[data-theme='sticker'] .chip-group {
+  color: var(--color-ink);
+  background: repeating-linear-gradient(90deg, #ffffff14 0 2px, transparent 2px 5px) #c8a878;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 5px) 17%,
+    100% 33%,
+    calc(100% - 5px) 50%,
+    100% 67%,
+    calc(100% - 5px) 83%,
+    100% 100%,
+    0 100%,
+    5px 83%,
+    0 67%,
+    5px 50%,
+    0 33%,
+    5px 17%
+  );
+}
+[data-theme='sticker'] .chip-section:nth-child(odd) .chip-group {
+  rotate: -0.8deg;
+}
+[data-theme='sticker'] .chip-section:nth-child(even) .chip-group {
+  rotate: 0.6deg;
+}
+[data-theme='sticker'] .chip-group:hover,
+[data-theme='sticker'] .chip-group[data-drop] {
+  background-color: #dcbf92;
+}
+
+/* Cyberpunk: köşesi kesik hologram çubuk */
+[data-theme='cyber'] .chip-group {
+  color: var(--color-accent);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: linear-gradient(90deg, #ffd23f38, #ffd23f0a);
+  border: 1px solid #ffd23f70;
+  text-shadow: 0 0 8px #ffd23f90;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+[data-theme='cyber'] .chip-group:hover,
+[data-theme='cyber'] .chip-group[data-drop] {
+  background: linear-gradient(90deg, #ffd23f66, #ffd23f24);
+  border-color: var(--color-accent);
+}
+[data-theme='cyber'] .chip-group-count {
+  color: #22e5ff;
+  font-size: 12px;
+}
+[data-theme='cyber'] .chip-group-count::before {
+  content: '[';
+}
+[data-theme='cyber'] .chip-group-count::after {
+  content: ']';
+}
+
+/* Modern: iki perçinli metal plaka */
+[data-theme='modern'] .chip-group {
+  padding: 0 20px;
+  color: #eef3f6;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #000;
+  border: 1px solid #050606;
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 9px 50%, #a9afb3 0 1.5px, #00000088 2px 3px, transparent 3.5px),
+    radial-gradient(
+      circle at calc(100% - 9px) 50%,
+      #a9afb3 0 1.5px,
+      #00000088 2px 3px,
+      transparent 3.5px
+    ),
+    repeating-linear-gradient(90deg, #ffffff0a 0 1px, transparent 1px 3px),
+    linear-gradient(#4a5054, #2b2f32);
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    0 2px 5px #000000aa;
+}
+[data-theme='modern'] .chip-group:hover {
+  filter: brightness(1.12);
+}
+[data-theme='modern'] .chip-group[data-drop] {
+  filter: brightness(1.35);
+}
+
+/* Old School 98: başlık çubuğu, ağaçtaki +/- kutusu */
+[data-theme='classic'] .chip-group {
+  height: 28px;
+  padding: 0 7px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 400;
+  background: linear-gradient(90deg, #007272, #2b8585);
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #404040;
+}
+[data-theme='classic'] .chip-group[data-drop] {
+  background: #000080;
+}
+[data-theme='classic'] .chip-group-arrow {
+  display: none;
+}
+[data-theme='classic'] .chip-group-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  color: #000000;
+  background: #ffffff;
+  border: 1px solid #404040;
+  font: 700 12px/1 monospace;
+}
+[data-theme='classic'] .chip-group-count {
+  font-family: var(--font-display);
+}

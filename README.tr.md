@@ -80,6 +80,7 @@ Tahmini boyut canlı güncellenir; kodlayıcı hedefe göre bit hızı, çözün
 - Oynatıcıdan yazarak chip ekleme (olmayan ad yeni chip oluşturur) ya da birden fazla videoyu birlikte etiketleme
 - Gelen Kutusu dosya adına ve benzer videolara bakarak chip önerir; `A` hepsini kabul eder
 - Chip'ler sürükleyerek sıralanır; liste uzayınca `/` chip aramasını açar
+- Chip'ler kendi açılır kapanır gruplarına ayrılır: chip'i grup başlığına sürükle ya da sağ tık → *Gruba taşı*
 
 **Oynatma**
 

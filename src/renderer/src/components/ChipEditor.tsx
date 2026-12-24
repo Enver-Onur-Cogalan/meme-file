@@ -21,7 +21,7 @@ export function ChipEditor(): React.JSX.Element {
 }
 
 function ChipEditorBody({ onClose }: { onClose(): void }): React.JSX.Element {
-  const { chipEditor, tags, showToast } = useStore()
+  const { chipEditor, tags, tagGroups, showToast } = useStore()
   const editing = chipEditor?.tag ?? null
   const t = useT()
   const [name, setName] = useState(editing?.name ?? '')
@@ -34,6 +34,7 @@ function ChipEditorBody({ onClose }: { onClose(): void }): React.JSX.Element {
         tags.length
       )
   )
+  const [groupId, setGroupId] = useState<number | null>(editing?.groupId ?? null)
   const [icon, setIcon] = useState(editing?.icon ?? 'lucide:Tag')
   const [tab, setTab] = useState<'lucide' | 'custom'>(
     icon.startsWith('custom:') ? 'custom' : 'lucide'
@@ -90,7 +91,7 @@ function ChipEditorBody({ onClose }: { onClose(): void }): React.JSX.Element {
   )
 
   const save = async (): Promise<void> => {
-    const input = { name: name.trim(), color, icon }
+    const input = { name: name.trim(), color, icon, groupId }
     try {
       const tag = editing
         ? await window.api.updateTag(editing.id, input)
@@ -208,6 +209,27 @@ function ChipEditorBody({ onClose }: { onClose(): void }): React.JSX.Element {
               ))}
             </div>
           </div>
+          {tagGroups.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Label>{t('chipGroup.label')}</Label>
+              <div className="flex max-h-[92px] flex-wrap gap-1.5 overflow-y-auto">
+                {[...tagGroups, { id: null, name: t('chipGroup.other') }].map((group) => (
+                  <button
+                    key={group.id ?? 'other'}
+                    aria-pressed={group.id === groupId}
+                    onClick={() => setGroupId(group.id)}
+                    className={`h-7 max-w-full truncate rounded-full border-[1.5px] px-2.5 text-xs font-semibold transition-colors ${
+                      group.id === groupId
+                        ? 'border-ink bg-pill text-pill-ink'
+                        : 'border-line text-mute hover:border-mute hover:text-text'
+                    }`}
+                  >
+                    {group.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex min-w-0 grow flex-col gap-3.5 p-[22px]">

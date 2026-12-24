@@ -96,9 +96,17 @@ export function InboxView(): React.JSX.Element {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      const { chipEditor, playerId, settingsOpen, clip, renameId, confirmRequest } =
+      const { chipEditor, groupEditor, playerId, settingsOpen, clip, renameId, confirmRequest } =
         useStore.getState()
-      if (chipEditor || playerId !== null || settingsOpen || clip || renameId || confirmRequest)
+      if (
+        chipEditor ||
+        groupEditor ||
+        playerId !== null ||
+        settingsOpen ||
+        clip ||
+        renameId ||
+        confirmRequest
+      )
         return
       if (
         event.target instanceof HTMLInputElement ||
